@@ -34,6 +34,9 @@
     "*": {
       "decoder": [
         "./dist/decoder.d.ts"
+      ],
+      "encoder": [
+        "./dist/encoder.d.ts"
       ]
     }
   },
@@ -53,6 +56,16 @@
       "require": {
         "types": "./dist/decoder.d.cts",
         "default": "./dist/decoder.cjs"
+      }
+    },
+    "./encoder": {
+      "import": {
+        "types": "./dist/encoder.d.ts",
+        "default": "./dist/encoder.js"
+      },
+      "require": {
+        "types": "./dist/encoder.d.cts",
+        "default": "./dist/encoder.cjs"
       }
     }
   },
