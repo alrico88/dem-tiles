@@ -15,7 +15,7 @@ export default defineConfig({
       deps: { onlyBundle: false },
     },
     {
-      entry: ["src/lib/decoder.ts"],
+      entry: ["src/lib/decoder.ts", "src/lib/encoder.ts"],
       format: ["esm", "cjs"],
       platform: "browser",
       dts: true,

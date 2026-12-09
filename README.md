@@ -15,6 +15,7 @@ Decode elevation from Terrain RGB and Terrarium raster tile sets by longitude an
 - **Exact pixel lookup** — tile and pixel come from the same Web Mercator projection, so lookups are accurate at any zoom, on tile edges and for TMS.
 - **Raw decoding** — color management and alpha premultiplication are disabled, so tiles with gamma or ICC metadata decode to their true values. Canvas reads can still be perturbed by privacy modes; see [Canvas-free decoding](#canvas-free-decoding).
 - **Pluggable decoder** — pass `decode` to use the library outside the browser.
+- **Encoder** — `dem-tiles/encoder` writes heights back to Terrarium or Terrain RGB pixels; see [Encoding tiles](#encoding-tiles).
 
 ## Install
 
@@ -182,6 +183,40 @@ zero at the top. Fully transparent pixels are `NaN`. The method applies the
 format's pixel decoding directly, without Terrarium's coordinate rounding and
 independent of the `sampling` option. It shares the decoder, cache and
 in-flight requests with coordinate lookups.
+
+## Encoding tiles
+
+`dem-tiles/encoder` turns heights in metres into RGBA pixels, the inverse of
+`getTileElevations`. It has no dependencies and does not write PNG or WebP;
+pass the pixels to the image encoder you already use.
+
+```ts
+import { encode } from "fast-png";
+import { encodeTerrarium } from "dem-tiles/encoder";
+
+const elevations = new Float32Array(512 * 512).fill(NaN);
+// ...fill in heights in metres, row by row from the top left
+
+const tile = encodeTerrarium({ width: 512, height: 512, elevations }, { step: 1 / 8 });
+const png = encode({ ...tile, channels: 4, depth: 8 });
+```
+
+- `encodeTerrarium(grid, options?)` and `encodeTerrainRGB(grid, options?)` take
+  `{ width, height, elevations }`, so a `TileElevations` result works as is, and
+  return `{ width, height, data }` with `data` as a `Uint8Array`.
+- `writeTerrariumPixel(target, offset, meters, step?)` and
+  `writeTerrainRGBPixel(target, offset, meters, step?)` write one pixel at a byte
+  offset, for tiles built pixel by pixel or with a different step per pixel.
+- `NaN` becomes a transparent pixel (all channels 0), which decodes back to `NaN`.
+- Heights outside the format's range are clamped: -32768 to 32768 - 1/256 m for
+  Terrarium, -10000 to 1667721.5 m for Terrain RGB.
+- `step` rounds heights to the nearest multiple of that many metres first, which
+  compresses better. By default heights keep the format's full precision (1/256 m
+  for Terrarium, 0.1 m for Terrain RGB).
+
+Re-encoding the output of `getTileElevations` gives back the same bytes, apart
+from the RGB of transparent pixels, which becomes 0. For Terrain RGB this holds
+for heights below 262144 m, where `Float32Array` still resolves 0.1 m.
 
 ## Performance
 
